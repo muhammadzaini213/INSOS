@@ -234,6 +234,10 @@ namespace Slafurry.Game.Cleaning
             {
                 data.isCompleted = true;
                 CheckpointManager.Instance.SaveSectionData(Section);
+                // Like Kegiatan Pagi: a finished activity starts again from the beginning
+                // next time, instead of resuming into an already-clean house with no exit.
+                ResetMissionProgress();
+                CheckpointManager.Instance.ResetSectionProgress(Section);
             }
 
             // Let the last clean-up effect finish before covering the screen.
