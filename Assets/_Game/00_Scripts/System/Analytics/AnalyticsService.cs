@@ -116,6 +116,20 @@ public class AnalyticsService : GameSystem<AnalyticsService>
         _buffer.Tick(Time.unscaledDeltaTime);
     }
 
+    // Mobile/WebGL apps are often backgrounded and then killed without a
+    // quit callback: send what is buffered as soon as the app loses focus.
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            _buffer.Flush();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            _buffer.Flush();
+    }
+
     // ── Scene duration tracking ──────────────────────────────────
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -287,11 +301,21 @@ public class AnalyticsService : GameSystem<AnalyticsService>
 
         if (request.result != UnityWebRequest.Result.Success)
         {
+            // Retry only what can succeed later (offline, server error, rate
+            // limit). A 4xx means the batch itself is rejected; re-queueing it
+            // would resend the same bad batch every flush forever.
+            bool retryable =
+                request.result == UnityWebRequest.Result.ConnectionError
+                || request.responseCode >= 500
+                || request.responseCode == 429;
+
             Debug.LogWarning(
                 $"[Analytics] Supabase insert failed ({request.responseCode}): {request.error}"
+                    + (retryable ? " - will retry" : " - dropping batch")
             );
-            foreach (var evt in batch)
-                _buffer.Enqueue(evt);
+            if (retryable)
+                foreach (var evt in batch)
+                    _buffer.Enqueue(evt);
         }
         else
         {
@@ -355,8 +379,44 @@ public class AnalyticsService : GameSystem<AnalyticsService>
         sb.Append('"');
         sb.Append(key);
         sb.Append("\":\"");
-        sb.Append(value?.Replace("\\", "\\\\").Replace("\"", "\\\"") ?? "");
+        AppendEscaped(sb, value);
         sb.Append('"');
+    }
+
+    // Full JSON string escaping: a quote, backslash, newline or other control
+    // character in a player name must not produce an invalid request body.
+    private static void AppendEscaped(StringBuilder sb, string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return;
+
+        foreach (char c in value)
+        {
+            switch (c)
+            {
+                case '"':
+                    sb.Append("\\\"");
+                    break;
+                case '\\':
+                    sb.Append("\\\\");
+                    break;
+                case '\n':
+                    sb.Append("\\n");
+                    break;
+                case '\r':
+                    sb.Append("\\r");
+                    break;
+                case '\t':
+                    sb.Append("\\t");
+                    break;
+                default:
+                    if (c < ' ')
+                        sb.Append("\\u").Append(((int)c).ToString("x4"));
+                    else
+                        sb.Append(c);
+                    break;
+            }
+        }
     }
 
     protected override void OnSingletonDestroyed()

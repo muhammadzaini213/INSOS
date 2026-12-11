@@ -2,9 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
-using Slafurry.Core.Interface;
 using Slafurry.Core.Abstract;
+using Slafurry.Core.Interface;
+using UnityEngine;
 
 namespace Slafurry.System
 {
@@ -22,7 +22,8 @@ namespace Slafurry.System
     /// </summary>
     public class LoadingSystem : GameSystem<LoadingSystem>
     {
-        [SerializeField] private float perObjectTimeoutSeconds = 10f;
+        [SerializeField]
+        private float perObjectTimeoutSeconds = 10f;
 
         private readonly List<IInitializable> _registered = new();
         private readonly List<IInitializable> _pendingLate = new();
@@ -49,7 +50,7 @@ namespace Slafurry.System
 
         private IEnumerator LoadSequence()
         {
-            _snapshotTaken = true; 
+            _snapshotTaken = true;
             var ordered = _registered.OrderBy(o => o.Priority).ToList();
             int total = Mathf.Max(ordered.Count, 1);
 
@@ -65,15 +66,20 @@ namespace Slafurry.System
             OnStatusChanged?.Invoke("Finalizing...");
             foreach (var obj in ordered)
             {
-                try { obj.PostInitialize(); }
-                catch (Exception e) { Debug.LogError($"PostInitialize failed on {obj.GetType().Name}: {e}"); }
+                try
+                {
+                    obj.PostInitialize();
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"PostInitialize failed on {obj.GetType().Name}: {e}");
+                }
                 yield return null;
             }
 
             OnProgressChanged?.Invoke(1f);
             OnStatusChanged?.Invoke("Ready!");
             OnLoadingComplete?.Invoke();
-
         }
 
         private IEnumerator ProcessLateBatch()
@@ -101,8 +107,14 @@ namespace Slafurry.System
                 OnStatusChanged?.Invoke("Finalizing...");
                 foreach (var obj in batch)
                 {
-                    try { obj.PostInitialize(); }
-                    catch (Exception e) { Debug.LogError($"PostInitialize failed on {obj.GetType().Name}: {e}"); }
+                    try
+                    {
+                        obj.PostInitialize();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogError($"PostInitialize failed on {obj.GetType().Name}: {e}");
+                    }
                     yield return null;
                 }
 
@@ -122,19 +134,26 @@ namespace Slafurry.System
             while (true)
             {
                 bool moved;
-                try { moved = enumerator.MoveNext(); }
+                try
+                {
+                    moved = enumerator.MoveNext();
+                }
                 catch (Exception e)
                 {
                     Debug.LogError($"Init failed on {obj.GetType().Name}: {e}");
                     yield break;
                 }
 
-                if (!moved) break;
+                if (!moved)
+                    break;
 
-                elapsed += Time.deltaTime;
+                // Unscaled: a pause (timeScale 0) during boot must not disable the timeout.
+                elapsed += Time.unscaledDeltaTime;
                 if (elapsed > perObjectTimeoutSeconds)
                 {
-                    Debug.LogWarning($"{obj.GetType().Name} timed out during Initialize() after {perObjectTimeoutSeconds}s");
+                    Debug.LogWarning(
+                        $"{obj.GetType().Name} timed out during Initialize() after {perObjectTimeoutSeconds}s"
+                    );
                     yield break;
                 }
 
@@ -147,7 +166,11 @@ namespace Slafurry.System
             base.OnSingletonAwake(); // still DontDestroyOnLoad
         }
 
-        public override IEnumerator Initialize() { yield return null; }
+        public override IEnumerator Initialize()
+        {
+            yield return null;
+        }
+
         public override void PostInitialize() { }
     }
 }

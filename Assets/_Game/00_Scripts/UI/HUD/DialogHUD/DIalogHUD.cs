@@ -1,42 +1,85 @@
 using System;
 using System.Collections;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.Events;
-using TMPro;
+using Slafurry.System.Audio;
 using Slafurry.System.Pause;
 using Slafurry.System.Player;
-using Slafurry.System.Audio;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace Game.UI.HUD
 {
     public class DialogHUD : MonoBehaviour
     {
         [Header("UI References")]
-        [SerializeField] private TextMeshProUGUI nameText;
-        [SerializeField] private TextMeshProUGUI dialogText;
-        [SerializeField] private Image spriteImage;
-        [SerializeField] private GameObject nextDialogClue;
-        [SerializeField] private GameObject dialogUIPrefab;
+        [SerializeField]
+        private TextMeshProUGUI nameText;
+
+        [SerializeField]
+        private TextMeshProUGUI dialogText;
+
+        [SerializeField]
+        private Image spriteImage;
+
+        [SerializeField]
+        private GameObject nextDialogClue;
+
+        [SerializeField]
+        private GameObject dialogUIPrefab;
 
         [Header("Type Effect")]
-        [SerializeField] private float typingSpeed = 0.03f;
+        [SerializeField]
+        private float typingSpeed = 0.03f;
 
         [Header("SFX")]
-        [SerializeField] private string sfxCategory = "UI";
-        [SerializeField] private string typingSfxName = "Typing";
+        [SerializeField]
+        private string sfxCategory = "UI";
+
+        [SerializeField]
+        private string typingSfxName = "Typing";
 
         [Header("Options")]
-        [SerializeField] private bool allowSkip = true;
+        [SerializeField]
+        private bool allowSkip = true;
+
+        [Header("Personalization")]
+        [Tooltip(
+            "Speaker names equal to this (case-insensitive) are shown as the player's name when one is set."
+        )]
+        [SerializeField]
+        private string playerSpeakerAlias = "Kamu";
+
+        [SerializeField]
+        private bool usePlayerNameForAlias = true;
+
+        [Tooltip(
+            "This token inside dialog text is replaced with the player's name (or the alias if no name is set)."
+        )]
+        [SerializeField]
+        private string playerNameToken = "{name}";
 
         [Header("Events")]
-        [SerializeField] private UnityEvent onShow;
-        [SerializeField] private UnityEvent onDialogStart;
-        [SerializeField] private UnityEvent onNewLine;
-        [SerializeField] private UnityEvent onTypingComplete;
-        [SerializeField] private UnityEvent onDialogComplete;
-        [SerializeField] private UnityEvent onHide;
-        [SerializeField] private UnityEvent onSkip;
+        [SerializeField]
+        private UnityEvent onShow;
+
+        [SerializeField]
+        private UnityEvent onDialogStart;
+
+        [SerializeField]
+        private UnityEvent onNewLine;
+
+        [SerializeField]
+        private UnityEvent onTypingComplete;
+
+        [SerializeField]
+        private UnityEvent onDialogComplete;
+
+        [SerializeField]
+        private UnityEvent onHide;
+
+        [SerializeField]
+        private UnityEvent onSkip;
 
         public event Action OnShow;
         public event Action OnDialogStart;
@@ -53,6 +96,7 @@ namespace Game.UI.HUD
         private bool currentFireOnNewLine;
         private string currentDialog;
         private Coroutine typingCoroutine;
+        private bool holdsPause;
 
         private void Awake()
         {
@@ -60,14 +104,25 @@ namespace Game.UI.HUD
                 dialogUIPrefab = gameObject;
         }
 
-        private void Update()
+        private void OnDestroy()
         {
-            if (!allowSkip || !dialogUIPrefab.activeSelf)
-                return;
+            // If this HUD is destroyed mid-dialog (e.g. a scene change), release
+            // the pause it holds, otherwise timeScale stays 0 in the next scene.
+            if (isTyping && AudioSystem.Instance != null)
+                StopTypeSfx();
+            ReleasePause();
         }
 
         public void StartDialog(DialogBucket bucket)
         {
+            if (bucket == null || bucket.dialogs == null || bucket.dialogs.Length == 0)
+            {
+                Debug.LogWarning(
+                    $"[DialogHUD] StartDialog called with an empty bucket on '{name}'."
+                );
+                return;
+            }
+
             currentBucket = bucket;
             currentIndex = 0;
 
@@ -88,7 +143,11 @@ namespace Game.UI.HUD
                 }
             }
 
-            Pause.On("Dialog");
+            if (!holdsPause)
+            {
+                Pause.On("Dialog");
+                holdsPause = true;
+            }
             dialogUIPrefab.SetActive(true);
             OnShow?.Invoke();
             onShow?.Invoke();
@@ -96,7 +155,7 @@ namespace Game.UI.HUD
 
         public void Hide()
         {
-            Pause.Off("Dialog");
+            ReleasePause();
             dialogUIPrefab.SetActive(false);
             OnHide?.Invoke();
             onHide?.Invoke();
@@ -116,7 +175,7 @@ namespace Game.UI.HUD
                 }
 
                 StopTypeSfx();
-                dialogText.text = currentDialog;
+                dialogText.maxVisibleCharacters = int.MaxValue;
                 isTyping = false;
 
                 OnTypingComplete?.Invoke();
@@ -143,6 +202,9 @@ namespace Game.UI.HUD
 
         public void SkipDialog()
         {
+            if (!allowSkip)
+                return;
+
             if (typingCoroutine != null)
             {
                 StopCoroutine(typingCoroutine);
@@ -179,8 +241,8 @@ namespace Game.UI.HUD
                 }
             }
 
-            nameText.text = dialog.name;
-            currentDialog = dialog.dialog;
+            nameText.text = ResolveSpeakerName(dialog.name);
+            currentDialog = ResolveDialogText(dialog.dialog);
 
             nextDialogClue.SetActive(false);
 
@@ -199,7 +261,14 @@ namespace Game.UI.HUD
         private IEnumerator TypeDialog()
         {
             isTyping = true;
-            dialogText.text = "";
+
+            // Reveal via maxVisibleCharacters instead of appending characters:
+            // rich-text tags (<b>, <color>) never show half-typed, and no
+            // string is allocated per character.
+            dialogText.text = currentDialog;
+            dialogText.maxVisibleCharacters = 0;
+            dialogText.ForceMeshUpdate();
+            int totalCharacters = dialogText.textInfo.characterCount;
 
             if (currentFireOnNewLine)
             {
@@ -209,14 +278,15 @@ namespace Game.UI.HUD
 
             PlayTypeSfx();
 
-            foreach (char c in currentDialog)
+            var wait = new WaitForSecondsRealtime(typingSpeed);
+            for (int visible = 1; visible <= totalCharacters; visible++)
             {
-                dialogText.text += c;
-                yield return new WaitForSecondsRealtime(typingSpeed);
+                dialogText.maxVisibleCharacters = visible;
+                yield return wait;
             }
 
             StopTypeSfx();
-            dialogText.text = currentDialog;
+            dialogText.maxVisibleCharacters = int.MaxValue;
             isTyping = false;
             typingCoroutine = null;
 
@@ -225,6 +295,44 @@ namespace Game.UI.HUD
 
             if (!isLast)
                 nextDialogClue.SetActive(true);
+        }
+
+        private void ReleasePause()
+        {
+            if (!holdsPause)
+                return;
+
+            holdsPause = false;
+            if (PauseSystem.Instance != null)
+                Pause.Off("Dialog");
+        }
+
+        private bool HasPlayerName => !string.IsNullOrWhiteSpace(PlayerData.PlayerName);
+
+        private string ResolveSpeakerName(string speaker)
+        {
+            if (
+                usePlayerNameForAlias
+                && HasPlayerName
+                && !string.IsNullOrEmpty(playerSpeakerAlias)
+                && string.Equals(
+                    speaker?.Trim(),
+                    playerSpeakerAlias,
+                    StringComparison.OrdinalIgnoreCase
+                )
+            )
+                return PlayerData.PlayerName.Trim();
+
+            return speaker;
+        }
+
+        private string ResolveDialogText(string text)
+        {
+            if (string.IsNullOrEmpty(text) || string.IsNullOrEmpty(playerNameToken))
+                return text;
+
+            string replacement = HasPlayerName ? PlayerData.PlayerName.Trim() : playerSpeakerAlias;
+            return text.Replace(playerNameToken, replacement);
         }
 
         private void PlayTypeSfx()

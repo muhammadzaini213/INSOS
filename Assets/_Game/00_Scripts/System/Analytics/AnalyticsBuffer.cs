@@ -48,7 +48,7 @@ public class AnalyticsBuffer
             return false;
 
         _timer += deltaTime;
-        if (_timer < flushInterval)
+        if (_timer < flushInterval && Count < batchSize)
             return false;
 
         _timer = 0f;

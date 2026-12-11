@@ -29,6 +29,11 @@ public class FeedbackManager : MonoBehaviour
     [SerializeField]
     private string wrongSFXEffect = "Salah";
 
+    [Header("Haptics")]
+    [Tooltip("Short vibration on a wrong answer (Android/iOS only; ignored elsewhere).")]
+    [SerializeField]
+    private bool vibrateOnWrong = true;
+
     [Header("Pool")]
     [SerializeField]
     private int poolSize = 4;
@@ -113,20 +118,32 @@ public class FeedbackManager : MonoBehaviour
 
     public void ShowWrong()
     {
+        Vibrate();
         Audio.PlaySFX2D(wrongSFXCategory, wrongSFXEffect);
         ShowAt(_wrongPool, GetPointerPosition());
     }
 
     public void ShowWrongAt(Vector2 screenPos)
     {
+        Vibrate();
         Audio.PlaySFX2D(wrongSFXCategory, wrongSFXEffect);
         ShowAt(_wrongPool, screenPos);
     }
 
     public void ShowWrongAtWorld(Vector3 worldPos)
     {
+        Vibrate();
         Audio.PlaySFX2D(wrongSFXCategory, wrongSFXEffect);
         ShowAt(_wrongPool, WorldToScreen(worldPos));
+    }
+
+    private void Vibrate()
+    {
+        if (!vibrateOnWrong)
+            return;
+#if UNITY_ANDROID || UNITY_IOS
+        Handheld.Vibrate();
+#endif
     }
 
     private void ShowAt(Pool pool, Vector2 screenPos)

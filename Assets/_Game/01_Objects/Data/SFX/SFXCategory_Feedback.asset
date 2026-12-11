@@ -29,6 +29,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: cd94dfaad59ac4972af19eed3b51cc4e, type: 3}
     - {fileID: 8300000, guid: f531f34a4c04528bdae45ae27c7a04aa, type: 3}
+    - {fileID: 8300000, guid: 5ffd0182252f24a92ac1762673a6743f, type: 3}
     volume: 1
     maxSimultaneous: 3
   - groupID: MasukKotakSampah

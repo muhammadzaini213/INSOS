@@ -17,6 +17,7 @@ MonoBehaviour:
   - groupID: Gigit
     clips:
     - {fileID: 8300000, guid: 18e703af5572a721b99025bb946bb020, type: 3}
+    - {fileID: 8300000, guid: 9642de436745102ecadccefc078c3a7a, type: 3}
     volume: 1
     maxSimultaneous: 3
   - groupID: Saus
