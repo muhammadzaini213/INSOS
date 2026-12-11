@@ -1582,6 +1582,9 @@ MonoBehaviour:
   sfxCategory: UI
   typingSfxName: Typing
   allowSkip: 1
+  playerSpeakerAlias: Kamu
+  usePlayerNameForAlias: 1
+  playerNameToken: '{name}'
   onShow:
     m_PersistentCalls:
       m_Calls: []
@@ -2551,7 +2554,7 @@ PrefabInstance:
     - target: {fileID: 5901953570805181919, guid: 7ed91661b0a30533e9be7c60b2323113,
         type: 3}
       propertyPath: sceneName
-      value: 03_ChooseActivityMenu
+      value: 09_Section 2
       objectReference: {fileID: 0}
     - target: {fileID: 6487834587519368045, guid: 7ed91661b0a30533e9be7c60b2323113,
         type: 3}
@@ -3298,6 +3301,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   smoothFactor: 0.9
+  returnDuration: 0.18
 --- !u!225 &1908952214
 CanvasGroup:
   m_ObjectHideFlags: 0

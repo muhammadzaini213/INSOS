@@ -36,6 +36,9 @@ EditorBuildSettings:
     path: Assets/_Game/04_Scenes/Game/Section 2/08_Section 2.unity
     guid: 29ae7ace0b2012eada8fb7c3ca0ba301
   - enabled: 1
+    path: Assets/_Game/04_Scenes/Game/Section 2/09_Section 2.unity
+    guid: ef95bfa416d148aefb16f9272bb21f11
+  - enabled: 1
     path: Assets/_Game/04_Scenes/Game/Section 1/02_Section 1_4.unity
     guid: 037da496b57c1458b853b2b188382969
   - enabled: 1

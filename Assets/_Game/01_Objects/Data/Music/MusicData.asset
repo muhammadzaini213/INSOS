@@ -25,6 +25,12 @@ MonoBehaviour:
   - trackName: CardPlayMusic
     clip: {fileID: 8300000, guid: 9a088500b8a8ad667a60d72bfff7673d, type: 3}
     volume: 7.32
+  - trackName: MorningRoutineMusic2
+    clip: {fileID: 8300000, guid: 0f9ab156a33434569a0a8df1ae8013aa, type: 3}
+    volume: 7.32
+  - trackName: CleaningMusic2
+    clip: {fileID: 8300000, guid: 0b52907378e823fa6899bc3e83879453, type: 3}
+    volume: 7.32
   sceneTracks:
   - sceneName: StartMenu
     trackName: MainMenuMusic
@@ -38,3 +44,21 @@ MonoBehaviour:
     trackName: CleaningMusic
   - sceneName: Section 3
     trackName: CardPlayMusic
+  - sceneName: 10_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 11_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 12_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 13_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 14_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 15_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 16_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 17_Section 1
+    trackName: MorningRoutineMusic2
+  - sceneName: 09_Section 2
+    trackName: CleaningMusic2

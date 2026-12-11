@@ -1,8 +1,8 @@
 using System;
 using System.Collections;
+using Slafurry.Core.Abstract;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Slafurry.Core.Abstract;
 
 namespace Slafurry.System.Scene
 {
@@ -10,7 +10,7 @@ namespace Slafurry.System.Scene
     {
         public static void Load(string sceneName) => SceneLoader.Instance.LoadScene(sceneName);
     }
-    
+
     public class SceneLoader : GameSystem<SceneLoader>
     {
         public event Action<string> OnSceneLoadStarted;
@@ -19,7 +19,11 @@ namespace Slafurry.System.Scene
 
         private bool _isLoading;
 
-        public override IEnumerator Initialize() { yield return null; }
+        public override IEnumerator Initialize()
+        {
+            yield return null;
+        }
+
         public override void PostInitialize() { }
 
         protected override void OnSingletonAwake()
@@ -31,9 +35,20 @@ namespace Slafurry.System.Scene
         {
             if (_isLoading)
             {
-                Debug.LogWarning($"[SceneLoader] Already loading a scene, ignoring request for '{sceneName}'");
+                Debug.LogWarning(
+                    $"[SceneLoader] Already loading a scene, ignoring request for '{sceneName}'"
+                );
                 return;
             }
+
+            // An unknown or not-in-build scene would make LoadSceneAsync return
+            // null and leave _isLoading stuck true, blocking every later load.
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
+            {
+                Debug.LogError($"[SceneLoader] Scene '{sceneName}' is not in Build Settings.");
+                return;
+            }
+
             StartCoroutine(LoadRoutine(sceneName));
         }
 
