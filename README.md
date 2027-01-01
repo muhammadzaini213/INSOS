@@ -1,5 +1,4 @@
-<h1 align="center">INSOS JAYA JAYA</h1>
-<h3 align="center">Petualangan Harianku</h3>
+<h1 align="center">Petualangan Harianku</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Unity-2022.3-blue?logo=unity" alt="Unity">
